@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: realtime-fraud-ml-platform }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: realtime-fraud-ml-platform } }
+  template:
+    metadata: { labels: { app: realtime-fraud-ml-platform } }
+    spec:
+      serviceAccountName: realtime-fraud-ml-platform
+      securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: api
+          image: replace-with-signed-image-digest
+          ports: [{ containerPort: 8000 }]
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } }
+          resources: { requests: { cpu: 200m, memory: 256Mi }, limits: { cpu: "1", memory: 1Gi } }
+          readinessProbe: { httpGet: { path: /health/ready, port: 8000 }, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /health/live, port: 8000 }, periodSeconds: 20 }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: realtime-fraud-ml-platform }
+spec: { selector: { app: realtime-fraud-ml-platform }, ports: [{ port: 80, targetPort: 8000 }] }
